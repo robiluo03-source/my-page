@@ -245,6 +245,19 @@
     tr:hover td {
       background-color: #f8fafc;
     }
+    .matrix-task-label {
+      display: block;
+      font-size: 11px;
+      font-weight: normal;
+      color: var(--text-muted);
+    }
+    .matrix-task-title {
+      display: block;
+      width: 6em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
 
     /* Badges */
     .badge {
@@ -288,6 +301,15 @@
     }
 
     /* Todo list item styles */
+    .todo-list {
+      overflow-y: auto;
+      scrollbar-gutter: stable;
+      scrollbar-width: thin;
+    }
+    .todo-list:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: -2px;
+    }
     .todo-item {
       padding: 16px 20px;
       border-bottom: 1px solid var(--border);
@@ -316,12 +338,36 @@
       color: var(--text-muted);
       flex-wrap: wrap;
     }
+    .todo-uncompleted {
+      margin-top: 12px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: #f8fafc;
+      color: var(--text-muted);
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+    .todo-uncompleted.has-uncompleted {
+      background: var(--danger-light);
+      color: var(--danger);
+    }
 
     .empty-state {
       text-align: center;
       padding: 40px 20px;
       color: var(--text-muted);
       font-size: 14px;
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 16px; }
+      .card-header { flex-wrap: wrap; gap: 8px; }
+      .card-title { flex-wrap: wrap; }
+      .filter-group { flex-wrap: wrap; max-width: 100%; }
+      .filter-btn { padding: 6px 10px; }
+      .filter-input, .filter-select { max-width: 100%; }
+      .todo-title { flex-wrap: wrap; }
+      .btn-reset { margin-left: 0; }
     }
   </style>
 </head>
@@ -331,7 +377,7 @@
     <div class="header">
       <div class="header-title">
         <h1>中西部待办统计看板</h1>
-        <p>已知执行人员共 13 人 · 按提供的记录手动更新</p>
+        <p>固定执行人员共 13 人 · 按提供的记录手动更新</p>
       </div>
       <div>
         <span class="badge badge-pending">更新时间: 2026-12-01</span>
@@ -349,11 +395,11 @@
         <div class="stat-value success" id="completedTodoCount">—</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label">任务参与人次完成率</div>
+        <div class="stat-label">固定 13 人完结率</div>
         <div class="stat-value primary" id="completionRate">—</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label">本周新增（已知创建时间）</div>
+        <div class="stat-label">本周新增待办数量</div>
         <div class="stat-value" id="weeklyNewTodoCount">—</div>
       </div>
     </div>
@@ -396,16 +442,16 @@
       </div>
     </div>
 
-    <!-- 成员统计矩阵：最近7天创建或尚未完成，且展示完成状态的待办 -->
+    <!-- 成员统计矩阵：仅展示最近7天创建的待办 -->
     <div class="card">
       <div class="card-header">
         <div class="card-title">
           👥 执行人员未完成统计矩阵
-          <span class="card-subtitle">（近 7 天创建或尚未全部完成）</span>
+          <span class="card-subtitle">（仅展示最近 7 天内创建的待办）</span>
         </div>
         <div class="card-counter" id="matrixCountDisplay">显示 13 / 13 人</div>
       </div>
-      <p class="card-subtitle" style="padding: 12px 20px;">表格列出 13 位已知成员；任务总人数按原始记录统计。客户覆盖任务仅确认 7 位已完成人员，其余成员是否参与及完成情况待核对。质检申诉暂不展示完成状态。</p>
+      <p class="card-subtitle" style="padding: 12px 20px;">固定 13 人名单。质检申诉已列入最近 7 天待办，个人状态暂留空，不参与人员完成率和状态筛选。</p>
       <div class="table-container">
         <table id="matrixTable">
           <thead id="matrixHead">
@@ -425,60 +471,48 @@
         <div class="card-title">📜 历史与全部待办事项明细</div>
         <div class="card-counter" id="historyTodosCountDisplay">共 5 项待办</div>
       </div>
-      <div id="todoDetailsList">
+      <p class="card-subtitle" style="padding: 12px 20px;">按截止时间从晚到早排列 · 默认展示最近 3 条，上下滑动查看全部</p>
+      <div id="todoDetailsList" class="todo-list" tabindex="0" role="region" aria-label="全部待办明细，按截止时间倒序，可上下滚动">
         <!-- 由 JS 动态生成全量待办 -->
       </div>
     </div>
   </div>
 
   <script>
-    // 本次数据更新的基准时间（北京时间）
-    const CURRENT_TIME = new Date('2026-12-01T00:00:00+08:00');
+    let CURRENT_TIME = new Date();
     const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
     // 所有收录的待办事项定义（包含当前及历史所有待办）
     const allTodos = [
       {
         id: 'task1',
-        totalCount: 14,
-        completedCount: 14,
         title: '存量客户转移',
         createdAt: '2026-11-23 21:08',
         createdDate: new Date('2026-11-23T21:08:00+08:00'),
         ddl: '11-23 23:00',
+        dueAt: '2026-11-23T23:00:00+08:00',
         ddlFull: '11月23日 23:00',
-        statusTag: '已完成',
-        statusClass: 'badge-completed',
         desc: 'lite客户全部转移（表中已有）；smart客户注意偏远地级市或县城（三家以下）且无高价值客户也可以转移；建议当地若有高价值客户且客户使用情况良好的酌情保留，财年内到期客户不进行转移；更新到表格内。',
-        executor: '罗志豪 等14人'
       },
       {
         id: 'task2',
-        totalCount: 14,
-        completedCount: 14,
         title: 'AIreach客户覆盖',
         createdAt: '2026-11-23 21:09',
         createdDate: new Date('2026-11-23T21:09:00+08:00'),
         ddl: '11-24 20:00',
+        dueAt: '2026-11-24T20:00:00+08:00',
         ddlFull: '11月24日 20:00',
-        statusTag: '已完成',
-        statusClass: 'badge-completed',
         desc: '明日建联完成后在表格里进行留存，注意建联后需发送操作手册并留存【价值产出】动态，选择产品标注意向，表格见群内；完成标记已完成。',
-        executor: '朱庆伟 等14人'
       },
       {
         id: 'task3',
-        totalCount: 14,
-        completedCount: 13,
         title: '断约原因留存',
         createdAt: '2026-11-27',
         createdDate: new Date('2026-11-27T00:00:00+08:00'),
         ddl: '11-27 23:00',
+        dueAt: '2026-11-27T23:00:00+08:00',
         ddlFull: '11月27日 23:00',
-        statusTag: '13/14 已完成',
-        statusClass: 'badge-pending',
         desc: '本周五晚之前完成【断约原因留存】。',
-        executor: '朱东方 等14人'
       },
       {
         id: 'task4',
@@ -486,35 +520,29 @@
         createdAt: '2026-10-23',
         createdDate: new Date('2026-10-23T00:00:00+08:00'),
         ddl: '11-30 18:00',
+        dueAt: '2026-11-30T18:00:00+08:00',
         ddlFull: '2026年11月30日 18:00',
-        totalCount: 14,
-        completedCount: 7,
-        statusTag: '7/14 已完成',
-        statusClass: 'badge-pending',
         priority: '较高',
-        desc: '已完成人员：罗志豪、余江涛、朱庆伟、可逸凡、毛书浩、周怀、朱东方。其余 7 位未完成人员名单待补充。',
-        executor: '朱东方 等14人'
+        desc: ''
       },
       {
         id: 'task5',
         title: '9–10月质检情况统计及申诉',
-        createdAt: null,
-        createdDate: null,
+        createdAt: '2026-11-30',
+        createdDate: new Date('2026-11-30T00:00:00+08:00'),
         ddl: '12-01 晚',
-        ddlFull: '2026年12月1日晚（未指定具体时间）',
-        totalCount: 14,
+        dueAt: '2026-12-02T00:00:00+08:00',
+        ddlFull: '2026年12月1日晚（按当天24:00统计）',
         showCompletion: false,
         desc: '9–10月质检情况统计，有问题的总计36家，自己看情况进行申诉（如果就是忘记上传了就不需要申诉了），DDL：12.1日晚。',
-        executor: '朱东方 等14人'
       }
     ];
 
     const completionTodos = allTodos.filter(todo => todo.showCompletion !== false);
-    const isTodoComplete = todo => todo.completedCount === todo.totalCount;
     const isRecentTodo = todo => todo.createdDate !== null &&
       CURRENT_TIME - todo.createdDate >= 0 && CURRENT_TIME - todo.createdDate <= SEVEN_DAYS_MS;
-    // 逾期且未全部完成的历史待办继续显示；截止时间不代表已完成。
-    const matrixTodos = completionTodos.filter(todo => isRecentTodo(todo) || !isTodoComplete(todo));
+    let matrixTodos = allTodos.filter(isRecentTodo);
+    let matrixCompletionTodos = matrixTodos.filter(todo => todo.showCompletion !== false);
 
     // 13位执行人员数据
     const membersData = [
@@ -535,7 +563,7 @@
 
     const task4CompletedNames = new Set(['罗志豪', '余江涛', '朱庆伟', '可逸凡', '毛书浩', '周怀', '朱东方']);
     membersData.forEach(member => {
-      member.statusMap.task4 = task4CompletedNames.has(member.name) ? 'completed' : 'pending';
+      member.statusMap.task4 = task4CompletedNames.has(member.name) ? 'completed' : 'uncompleted';
     });
 
     let currentStatusFilter = 'all';
@@ -546,23 +574,49 @@
       return '<span class="badge badge-pending">待核对详情</span>';
     }
 
+    function getTaskProgress(todo) {
+      return {
+        total: membersData.length,
+        completed: membersData.filter(member => member.statusMap[todo.id] === 'completed'),
+        uncompleted: membersData.filter(member => member.statusMap[todo.id] === 'uncompleted'),
+        pending: membersData.filter(member => !['completed', 'uncompleted'].includes(member.statusMap[todo.id]))
+      };
+    }
+
+    function renderUncompletedDetails(todo, progress) {
+      if (todo.showCompletion === false) {
+        return '<div class="todo-uncompleted">未完成人员：暂不展示</div>';
+      }
+      const names = progress.uncompleted.map(member => member.name);
+      const pending = progress.pending.length ? `；待核对：${progress.pending.map(member => member.name).join('、')}` : '';
+      return `<div class="todo-uncompleted ${names.length ? 'has-uncompleted' : ''}">未完成人员（${names.length}）：${names.join('、') || '无'}${pending}</div>`;
+    }
+
     // 更新概览统计卡片
     function updateOverviewStats() {
-      const completedTodoCount = completionTodos.filter(isTodoComplete).length;
-      const unresolvedTodoCount = completionTodos.length - completedTodoCount;
-      const completedPersonTasks = completionTodos.reduce((total, todo) => total + todo.completedCount, 0);
-      const totalPersonTasks = completionTodos.reduce((total, todo) => total + todo.totalCount, 0);
+      const completedTodoCount = allTodos.filter(todo => new Date(todo.dueAt) <= CURRENT_TIME).length;
+      const unresolvedTodoCount = allTodos.length - completedTodoCount;
+      let completedPersonTasks = 0;
+      let pendingPersonTasks = 0;
+      membersData.forEach(member => {
+        completionTodos.forEach(todo => {
+          const status = member.statusMap[todo.id];
+          if (status === 'completed') completedPersonTasks++;
+          else if (status !== 'uncompleted') pendingPersonTasks++;
+        });
+      });
+      const totalPersonTasks = membersData.length * completionTodos.length;
 
       const completionRate = totalPersonTasks > 0 ? Math.round((completedPersonTasks / totalPersonTasks) * 1000) / 10 : 0;
 
       // 计算本周新增待办数量 (以周一为起始点)
       const beijingNow = new Date(CURRENT_TIME.getTime() + 8 * 60 * 60 * 1000);
       const dayOfWeek = beijingNow.getUTCDay() || 7;
-      const monday = new Date(CURRENT_TIME.getTime() - (dayOfWeek - 1) * 24 * 60 * 60 * 1000);
+      const monday = new Date(Date.UTC(beijingNow.getUTCFullYear(), beijingNow.getUTCMonth(), beijingNow.getUTCDate() - dayOfWeek + 1) - 8 * 60 * 60 * 1000);
       const sunday = new Date(monday.getTime() + 7 * 24 * 60 * 60 * 1000 - 1);
 
       const weeklyNewCount = allTodos.filter(todo => {
-        return todo.createdDate !== null && todo.createdDate >= monday && todo.createdDate <= sunday;
+        return todo.createdDate !== null && todo.createdDate >= monday && todo.createdDate <= sunday && todo.createdDate <= CURRENT_TIME;
       }).length;
 
       document.getElementById('unresolvedTodoCount').textContent = unresolvedTodoCount;
@@ -570,14 +624,15 @@
       document.getElementById('completionRate').textContent = completionRate + '%';
       document.getElementById('weeklyNewTodoCount').textContent = weeklyNewCount;
       document.getElementById('historyTodosCountDisplay').textContent = `共 ${allTodos.length} 项待办`;
-      document.getElementById('statsNote').textContent = `${completionTodos.length} 项待办纳入完成统计，按每项任务的参与总人数计算；${allTodos.length - completionTodos.length} 项暂不展示完成状态。`;
+      document.getElementById('statsNote').textContent = `待办数量按截止时间统计；本周新增按北京时间周一至周日的创建时间统计。人员完结率按固定 13 人统计${pendingPersonTasks ? `（${pendingPersonTasks} 人次待核对）` : ''}，质检申诉暂不计入。`;
     }
 
     function renderMatrixHeader() {
       const thead = document.getElementById('matrixHead');
       let thCols = matrixTodos.map(todo => `
         <th>
-          待办 #${allTodos.indexOf(todo) + 1}: ${todo.title}
+          <span class="matrix-task-label">待办 #${allTodos.indexOf(todo) + 1}</span>
+          <span class="matrix-task-title" title="${todo.title}" aria-label="${todo.title}">${todo.title}</span>
           <div style="font-size: 11px; font-weight: normal; color: var(--text-muted); margin-top: 3px; line-height: 1.4;">
             📅 创建: ${todo.createdAt || '待补充'}<br>
             ⏰ DDL: ${todo.ddl}
@@ -591,28 +646,42 @@
           <th style="min-width: 90px;">执行人</th>
           <th style="text-align: center; min-width: 110px; background-color: #f1f5f9;">本月创建的未完成数</th>
           ${thCols}
-          <th style="text-align: center; min-width: 120px;">所示待办未完成数</th>
+          <th style="text-align: center; min-width: 120px;">最近7天未完成数</th>
         </tr>
       `;
     }
 
     function renderTodoList() {
       const container = document.getElementById('todoDetailsList');
-      container.innerHTML = allTodos.map((todo, idx) => `
-        <div class="todo-item">
+      const sortedTodos = [...allTodos].sort((a, b) => new Date(b.dueAt) - new Date(a.dueAt));
+      container.innerHTML = sortedTodos.map(todo => {
+        const progress = getTaskProgress(todo);
+        const statusClass = progress.completed.length === progress.total ? 'badge-completed' : 'badge-pending';
+        return `
+        <div class="todo-item" data-task-id="${todo.id}">
           <div class="todo-title">
-            <span>#${idx + 1} ${todo.title}</span>
-            ${todo.showCompletion === false ? '' : `<span class="badge ${todo.statusClass}">${todo.statusTag}</span>`}
+            <span>#${allTodos.indexOf(todo) + 1} ${todo.title}</span>
+            ${todo.showCompletion === false ? '' : `<span class="badge ${statusClass}">${progress.completed.length}/${progress.total} 已完成</span>`}
           </div>
-          <div class="todo-desc">${todo.desc}</div>
+          ${todo.desc ? `<div class="todo-desc">${todo.desc}</div>` : ''}
           <div class="todo-meta">
             ${todo.createdAt ? `<span>📅 创建时间: ${todo.createdAt}</span>` : ''}
             <span>⏰ 截止时间: ${todo.ddlFull}</span>
-            <span>👤 执行人数: ${todo.executor}</span>
+            <span>👤 执行人数: ${progress.total} 人</span>
             ${todo.priority ? `<span>🚩 优先级: ${todo.priority}</span>` : ''}
           </div>
+          ${renderUncompletedDetails(todo, progress)}
         </div>
-      `).join('');
+      `;
+      }).join('');
+      sizeTodoList();
+    }
+
+    function sizeTodoList() {
+      const container = document.getElementById('todoDetailsList');
+      const firstItems = Array.from(container.children).slice(0, 3);
+      const height = firstItems.reduce((total, item) => total + item.getBoundingClientRect().height, 0);
+      container.style.maxHeight = `${Math.ceil(height)}px`;
     }
 
     function setStatusFilter(status, btnElement) {
@@ -658,8 +727,7 @@
             }
           }
 
-          // 当前矩阵内待办统计，包括尚未完成的历史待办。
-          if (matrixTodos.includes(todo)) {
+          if (matrixCompletionTodos.includes(todo)) {
             if (st === 'uncompleted') recentUncompleted++;
             else if (st === 'completed') recentCompleted++;
             else recentPending++;
@@ -683,7 +751,7 @@
         if (currentStatusFilter === 'uncompleted') {
           return item.recentUncompleted > 0 || item.monthUncompleted > 0;
         } else if (currentStatusFilter === 'completed') {
-          return item.recentCompleted === matrixTodos.length && matrixTodos.length > 0;
+          return item.recentCompleted === matrixCompletionTodos.length && matrixCompletionTodos.length > 0;
         } else if (currentStatusFilter === 'pending') {
           return item.recentPending > 0;
         }
@@ -719,7 +787,7 @@
       emptyState.style.display = 'none';
       tbody.innerHTML = data.map(item => {
         const taskCols = matrixTodos.map(todo => `
-          <td>${renderStatusBadge(item.statusMap[todo.id])}</td>
+          <td>${todo.showCompletion === false ? '<span aria-label="暂不展示完成状态">—</span>' : renderStatusBadge(item.statusMap[todo.id])}</td>
         `).join('');
 
         return `
@@ -742,11 +810,24 @@
       }).join('');
     }
 
-    window.onload = function() {
+    function refreshTimeViews() {
+      CURRENT_TIME = new Date();
+      matrixTodos = allTodos.filter(isRecentTodo);
+      matrixCompletionTodos = matrixTodos.filter(todo => todo.showCompletion !== false);
       renderMatrixHeader();
-      renderTodoList();
       updateOverviewStats();
       applyFilters();
+    }
+
+    window.onload = function() {
+      renderTodoList();
+      refreshTimeViews();
+      const listObserver = new ResizeObserver(sizeTodoList);
+      document.querySelectorAll('#todoDetailsList .todo-item').forEach(item => listObserver.observe(item));
+      window.setInterval(refreshTimeViews, 60000);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) refreshTimeViews();
+      });
     };
   </script>
 </body>
