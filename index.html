@@ -245,6 +245,11 @@
     tr:hover td {
       background-color: #f8fafc;
     }
+    #matrixTable th,
+    #matrixTable td {
+      text-align: center;
+      vertical-align: middle;
+    }
     .matrix-count-column {
       box-sizing: border-box;
       width: calc(5em + 16px);
@@ -259,9 +264,10 @@
       font-weight: normal;
       color: var(--text-muted);
     }
-    .matrix-task-title {
+    #matrixTable .matrix-task-title {
       display: block;
       width: 6em;
+      margin-inline: auto;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
