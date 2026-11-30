@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>中西部待办统计</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-light: #eff6ff;
+      --success: #16a34a;
+      --success-light: #f0fdf4;
+      --warning: #ea580c;
+      --warning-light: #fff7ed;
+      --danger: #dc2626;
+      --danger-light: #fef2f2;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      padding: 24px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .header-title h1 {
+      font-size: 24px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .header-title p {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Stat Cards */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--card-bg);
+      padding: 16px 20px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    }
+    .stat-label {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .stat-value {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .stat-value.danger { color: var(--danger); }
+    .stat-value.primary { color: var(--primary); }
+    .stat-value.success { color: var(--success); }
+
+    /* Filter Toolbar */
+    .filter-card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    }
+    .filter-header {
+      font-size: 14px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+    }
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .filter-label {
+      font-size: 13px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .filter-input {
+      padding: 7px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.2s;
+      min-width: 150px;
+    }
+    .filter-input:focus {
+      border-color: var(--primary);
+    }
+    .filter-select {
+      padding: 7px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      outline: none;
+      background: white;
+      cursor: pointer;
+    }
+    .filter-btn-group {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .filter-btn {
+      padding: 6px 14px;
+      border: none;
+      background: #f8fafc;
+      color: #475569;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .filter-btn:not(:last-child) {
+      border-right: 1px solid var(--border);
+    }
+    .filter-btn.active {
+      background: var(--primary);
+      color: white;
+      font-weight: 500;
+    }
+    .btn-reset {
+      margin-left: auto;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      background: white;
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .btn-reset:hover {
+      background: #f1f5f9;
+      color: var(--text-main);
+    }
+
+    /* Section Cards */
+    .card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+      margin-bottom: 24px;
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .card-title {
+      font-size: 16px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-subtitle {
+      font-size: 12px;
+      font-weight: normal;
+      color: var(--text-muted);
+    }
+    .card-counter {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* Table */
+    .table-container {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 14px;
+    }
+    th, td {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    th {
+      background-color: #f8fafc;
+      font-weight: 600;
+      color: #475569;
+      white-space: nowrap;
+    }
+    tr:last-child td {
+      border-bottom: none;
+    }
+    tr:hover td {
+      background-color: #f8fafc;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .badge-uncompleted {
+      background: var(--danger-light);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+    .badge-completed {
+      background: var(--success-light);
+      color: var(--success);
+      border: 1px solid #bbf7d0;
+    }
+    .badge-pending {
+      background: var(--warning-light);
+      color: var(--warning);
+      border: 1px solid #fed7aa;
+    }
+    .badge-count {
+      display: inline-block;
+      min-width: 24px;
+      padding: 2px 8px;
+      text-align: center;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+    .badge-count.has-uncompleted {
+      background: var(--danger-light);
+      color: var(--danger);
+    }
+    .badge-count.zero {
+      background: #f1f5f9;
+      color: var(--text-muted);
+    }
+
+    /* Todo list item styles */
+    .todo-item {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .todo-item:last-child {
+      border-bottom: none;
+    }
+    .todo-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .todo-desc {
+      font-size: 13px;
+      color: #475569;
+      margin-bottom: 8px;
+      line-height: 1.6;
+    }
+    .todo-meta {
+      display: flex;
+      gap: 16px;
+      font-size: 12px;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <div class="header-title">
+        <h1>中西部待办统计看板</h1>
+        <p>基准执行人员共 13 人 · 实时跟踪与未完成统计</p>
+      </div>
+      <div>
+        <span class="badge badge-pending">更新时间: 2026-11-30</span>
+      </div>
+    </div>
+
+    <!-- Overview Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">当前未完结的待办数量</div>
+        <div class="stat-value danger" id="unresolvedTodoCount">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">历史完结数量</div>
+        <div class="stat-value success" id="completedTodoCount">3</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">所有人员完结率</div>
+        <div class="stat-value primary" id="completionRate">97.4%</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">本周新增待办数量</div>
+        <div class="stat-value" id="weeklyNewTodoCount">3</div>
+      </div>
+    </div>
+
+    <!-- 筛选工具栏 -->
+    <div class="filter-card">
+      <div class="filter-header">🔍 条件筛选与搜索</div>
+      <div class="filter-row">
+        <!-- 姓名搜索 -->
+        <div class="filter-group">
+          <span class="filter-label">执行人:</span>
+          <input type="text" id="nameFilter" class="filter-input" placeholder="输入姓名搜索..." oninput="applyFilters()">
+        </div>
+
+        <!-- 未完成状态筛选 -->
+        <div class="filter-group">
+          <span class="filter-label">未完成状态:</span>
+          <div class="filter-btn-group">
+            <button class="filter-btn active" data-status="all" onclick="setStatusFilter('all', this)">全部</button>
+            <button class="filter-btn" data-status="uncompleted" onclick="setStatusFilter('uncompleted', this)">有未完成</button>
+            <button class="filter-btn" data-status="completed" onclick="setStatusFilter('completed', this)">全部完成</button>
+            <button class="filter-btn" data-status="pending" onclick="setStatusFilter('pending', this)">待核对</button>
+          </div>
+        </div>
+
+        <!-- 排序方式 -->
+        <div class="filter-group">
+          <span class="filter-label">排序:</span>
+          <select id="sortSelect" class="filter-select" onchange="applyFilters()">
+            <option value="default">默认序号</option>
+            <option value="uncompletedDesc">未完成数 (从高到低)</option>
+            <option value="nameAsc">姓名 (拼音顺序)</option>
+          </select>
+        </div>
+
+        <!-- 重置按钮 -->
+        <button class="btn-reset" onclick="resetFilters()">重置筛选</button>
+      </div>
+    </div>
+
+    <!-- 成员未完成待办统计矩阵 (仅展示最近7天创建的待办) -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          👥 执行人员未完成统计矩阵
+          <span class="card-subtitle">（仅展示最近 7 天内创建的待办）</span>
+        </div>
+        <div class="card-counter" id="matrixCountDisplay">显示 13 / 13 人</div>
+      </div>
+      <div class="table-container">
+        <table id="matrixTable">
+          <thead id="matrixHead">
+            <!-- 由 JS 动态渲染最近7天待办的表头 -->
+          </thead>
+          <tbody id="matrixBody">
+            <!-- 由 JS 动态渲染各成员在该周期内的状态 -->
+          </tbody>
+        </table>
+        <div id="emptyMatrix" class="empty-state" style="display: none;">未找到匹配的人员数据</div>
+      </div>
+    </div>
+
+    <!-- 全量历史待办明细列表 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">📜 历史与全部待办事项明细</div>
+        <div class="card-counter" id="historyTodosCountDisplay">共 3 项待办</div>
+      </div>
+      <div id="todoDetailsList">
+        <!-- 由 JS 动态生成全量待办 -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 当前基准时间: 2026-11-30
+    const CURRENT_TIME = new Date('2026-11-30T00:52:00+08:00');
+    const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+    // 所有收录的待办事项定义（包含当前及历史所有待办）
+    const allTodos = [
+      {
+        id: 'task1',
+        title: '存量客户转移',
+        createdAt: '2026-11-23 21:08',
+        createdDate: new Date('2026-11-23T21:08:00+08:00'),
+        ddl: '11-23 23:00',
+        ddlFull: '11月23日 23:00',
+        statusTag: '已完成',
+        statusClass: 'badge-completed',
+        desc: 'lite客户全部转移（表中已有）；smart客户注意偏远地级市或县城（三家以下）且无高价值客户也可以转移；建议当地若有高价值客户且客户使用情况良好的酌情保留，财年内到期客户不进行转移；更新到表格内。',
+        executor: '罗志豪 等14人'
+      },
+      {
+        id: 'task2',
+        title: 'AIreach客户覆盖',
+        createdAt: '2026-11-23 21:09',
+        createdDate: new Date('2026-11-23T21:09:00+08:00'),
+        ddl: '11-24 20:00',
+        ddlFull: '11月24日 20:00',
+        statusTag: '已完成',
+        statusClass: 'badge-completed',
+        desc: '明日建联完成后在表格里进行留存，注意建联后需发送操作手册并留存【价值产出】动态，选择产品标注意向，表格见群内；完成标记已完成。',
+        executor: '朱庆伟 等14人'
+      },
+      {
+        id: 'task3',
+        title: '断约原因留存',
+        createdAt: '2026-11-27',
+        createdDate: new Date('2026-11-27T00:00:00+08:00'),
+        ddl: '11-27 23:00',
+        ddlFull: '11月27日 23:00',
+        statusTag: '13/14 已完成',
+        statusClass: 'badge-pending',
+        desc: '本周五晚之前完成【断约原因留存】。',
+        executor: '朱东方 等14人'
+      }
+    ];
+
+    // 筛选出最近7天创建的待办（供上方矩阵展示）
+    const recent7DaysTodos = allTodos.filter(todo => {
+      const diff = CURRENT_TIME - todo.createdDate;
+      return diff >= 0 && diff <= SEVEN_DAYS_MS;
+    });
+
+    // 13位执行人员数据
+    const membersData = [
+      { id: 1, name: '程餐浴', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed' } },
+      { id: 2, name: '王家骏', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed' } },
+      { id: 3, name: '朱庆伟', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed' } },
+      { id: 4, name: '何威', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed' } },
+      { id: 5, name: '周怀', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed' } },
+      { id: 6, name: '可逸凡', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed' } },
+      { id: 7, name: '张珂铭', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed' } },
+      { id: 8, name: '陈海', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed' } },
+      { id: 9, name: '余江涛', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed' } },
+      { id: 10, name: '朱东方', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed' } },
+      { id: 11, name: '罗志豪', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed' } },
+      { id: 12, name: '毛书浩', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed' } },
+      { id: 13, name: '王世豪', statusMap: { task1: 'completed', task2: 'completed', task3: 'uncompleted' } },
+    ];
+
+    let currentStatusFilter = 'all';
+
+    function renderStatusBadge(status) {
+      if (status === 'completed') return '<span class="badge badge-completed">已完成</span>';
+      if (status === 'uncompleted') return '<span class="badge badge-uncompleted">未完成</span>';
+      return '<span class="badge badge-pending">待核对详情</span>';
+    }
+
+    // 更新概览统计卡片
+    function getDueTimestamp(todo) {
+      const [monthDay, time] = todo.ddl.split(' ');
+      const [month, day] = monthDay.split('-').map(Number);
+      const [hour, minute] = (time || '23:59').split(':').map(Number);
+      return new Date(CURRENT_TIME.getFullYear(), month - 1, day, hour, minute).getTime();
+    }
+
+    function updateOverviewStats() {
+      const currentTimestamp = CURRENT_TIME.getTime();
+      const unresolvedTodoCount = allTodos.filter(todo => {
+        return getDueTimestamp(todo) > currentTimestamp;
+      }).length;
+      const completedTodoCount = allTodos.length - unresolvedTodoCount;
+
+      let completedPersonTasks = 0;
+      let totalPersonTasks = membersData.length * allTodos.length;
+      membersData.forEach(m => {
+        allTodos.forEach(todo => {
+          if (m.statusMap[todo.id] === 'completed') {
+            completedPersonTasks++;
+          }
+        });
+      });
+
+      const completionRate = totalPersonTasks > 0 ? Math.round((completedPersonTasks / totalPersonTasks) * 1000) / 10 : 0;
+
+      // 计算本周新增待办数量 (以周一为起始点)
+      const now = CURRENT_TIME;
+      const dayOfWeek = now.getDay() || 7;
+      const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dayOfWeek + 1, 0, 0, 0);
+      const sunday = new Date(monday.getTime() + 7 * 24 * 60 * 60 * 1000 - 1);
+
+      const weeklyNewCount = allTodos.filter(todo => {
+        return todo.createdDate >= monday && todo.createdDate <= sunday;
+      }).length;
+
+      document.getElementById('unresolvedTodoCount').textContent = unresolvedTodoCount;
+      document.getElementById('completedTodoCount').textContent = completedTodoCount;
+      document.getElementById('completionRate').textContent = completionRate + '%';
+      document.getElementById('weeklyNewTodoCount').textContent = weeklyNewCount;
+      document.getElementById('historyTodosCountDisplay').textContent = `共 ${allTodos.length} 项待办`;
+    }
+
+    function renderMatrixHeader() {
+      const thead = document.getElementById('matrixHead');
+      let thCols = recent7DaysTodos.map((todo, idx) => `
+        <th>
+          待办 #${idx + 1}: ${todo.title}
+          <div style="font-size: 11px; font-weight: normal; color: var(--text-muted); margin-top: 3px; line-height: 1.4;">
+            📅 创建: ${todo.createdAt.split(' ')[1] || todo.createdAt}<br>
+            ⏰ DDL: ${todo.ddl}
+          </div>
+        </th>
+      `).join('');
+
+      thead.innerHTML = `
+        <tr>
+          <th style="width: 50px;">序号</th>
+          <th style="min-width: 90px;">执行人</th>
+          <th style="text-align: center; min-width: 110px; background-color: #f1f5f9;">本月未完成待办数</th>
+          ${thCols}
+          <th style="text-align: center; min-width: 120px;">最近7天未完成数</th>
+        </tr>
+      `;
+    }
+
+    function renderTodoList() {
+      const container = document.getElementById('todoDetailsList');
+      container.innerHTML = allTodos.map((todo, idx) => `
+        <div class="todo-item">
+          <div class="todo-title">
+            <span>#${idx + 1} ${todo.title}</span>
+            <span class="badge ${todo.statusClass}">${todo.statusTag}</span>
+          </div>
+          <div class="todo-desc">${todo.desc}</div>
+          <div class="todo-meta">
+            <span>📅 创建时间: ${todo.createdAt}</span>
+            <span>⏰ 截止时间: ${todo.ddlFull}</span>
+            <span>👤 执行人数: ${todo.executor}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function setStatusFilter(status, btnElement) {
+      currentStatusFilter = status;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btnElement.classList.add('active');
+      applyFilters();
+    }
+
+    function resetFilters() {
+      document.getElementById('nameFilter').value = '';
+      document.getElementById('sortSelect').value = 'default';
+      currentStatusFilter = 'all';
+      document.querySelectorAll('.filter-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.status === 'all');
+      });
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const nameKeyword = document.getElementById('nameFilter').value.trim().toLowerCase();
+      const sortBy = document.getElementById('sortSelect').value;
+
+      // 当前基准月份 (2026-11)
+      const currentYear = CURRENT_TIME.getFullYear();
+      const currentMonth = CURRENT_TIME.getMonth();
+
+      // 计算每个成员在【最近7天】和【本月】待办里的未完成数
+      const membersWithStats = membersData.map(m => {
+        let recentUncompleted = 0;
+        let recentPending = 0;
+        let recentCompleted = 0;
+        let monthUncompleted = 0;
+
+        allTodos.forEach(todo => {
+          const st = m.statusMap[todo.id];
+          const tDate = todo.createdDate;
+
+          // 本月待办统计
+          if (tDate.getFullYear() === currentYear && tDate.getMonth() === currentMonth) {
+            if (st === 'uncompleted') {
+              monthUncompleted++;
+            }
+          }
+
+          // 最近7天待办统计
+          const diff = CURRENT_TIME - tDate;
+          if (diff >= 0 && diff <= SEVEN_DAYS_MS) {
+            if (st === 'uncompleted') recentUncompleted++;
+            else if (st === 'completed') recentCompleted++;
+            else recentPending++;
+          }
+        });
+
+        return {
+          ...m,
+          monthUncompleted: monthUncompleted,
+          recentUncompleted: recentUncompleted,
+          recentPending: recentPending,
+          recentCompleted: recentCompleted
+        };
+      });
+
+      let filtered = membersWithStats.filter(item => {
+        if (nameKeyword && !item.name.toLowerCase().includes(nameKeyword)) {
+          return false;
+        }
+
+        if (currentStatusFilter === 'uncompleted') {
+          return item.recentUncompleted > 0 || item.monthUncompleted > 0;
+        } else if (currentStatusFilter === 'completed') {
+          return item.recentCompleted === recent7DaysTodos.length && recent7DaysTodos.length > 0;
+        } else if (currentStatusFilter === 'pending') {
+          return item.recentPending > 0;
+        }
+
+        return true;
+      });
+
+      // 排序
+      if (sortBy === 'uncompletedDesc') {
+        filtered.sort((a, b) => b.monthUncompleted - a.monthUncompleted || b.recentUncompleted - a.recentUncompleted || a.id - b.id);
+      } else if (sortBy === 'nameAsc') {
+        filtered.sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans-CN'));
+      } else {
+        filtered.sort((a, b) => a.id - b.id);
+      }
+
+      renderTable(filtered);
+    }
+
+    function renderTable(data) {
+      const tbody = document.getElementById('matrixBody');
+      const emptyState = document.getElementById('emptyMatrix');
+      const counter = document.getElementById('matrixCountDisplay');
+
+      counter.textContent = `显示 ${data.length} / ${membersData.length} 人`;
+
+      if (data.length === 0) {
+        tbody.innerHTML = '';
+        emptyState.style.display = 'block';
+        return;
+      }
+
+      emptyState.style.display = 'none';
+      tbody.innerHTML = data.map(item => {
+        const taskCols = recent7DaysTodos.map(todo => `
+          <td>${renderStatusBadge(item.statusMap[todo.id])}</td>
+        `).join('');
+
+        return `
+          <tr>
+            <td>${item.id}</td>
+            <td><strong>${item.name}</strong></td>
+            <td style="text-align: center; background-color: #f8fafc;">
+              <span class="badge-count ${item.monthUncompleted > 0 ? 'has-uncompleted' : 'zero'}">
+                ${item.monthUncompleted}
+              </span>
+            </td>
+            ${taskCols}
+            <td style="text-align: center;">
+              <span class="badge-count ${item.recentUncompleted > 0 ? 'has-uncompleted' : 'zero'}">
+                ${item.recentUncompleted}
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    window.onload = function() {
+      renderMatrixHeader();
+      renderTodoList();
+      updateOverviewStats();
+      applyFilters();
+    };
+  </script>
+</body>
+</html>
