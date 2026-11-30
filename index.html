@@ -245,6 +245,14 @@
     tr:hover td {
       background-color: #f8fafc;
     }
+    .matrix-count-column {
+      box-sizing: border-box;
+      width: calc(5em + 16px);
+      min-width: calc(5em + 16px);
+      padding: 14px 8px;
+      text-align: center;
+      line-height: 1.5;
+    }
     .matrix-task-label {
       display: block;
       font-size: 11px;
@@ -644,9 +652,9 @@
         <tr>
           <th style="width: 50px;">序号</th>
           <th style="min-width: 90px;">执行人</th>
-          <th style="text-align: center; min-width: 110px; background-color: #f1f5f9;">本月创建的未完成数</th>
+          <th class="matrix-count-column" style="background-color: #f1f5f9;" aria-label="本月创建的未完成数">本月创建的<br>未完成数</th>
           ${thCols}
-          <th style="text-align: center; min-width: 120px;">最近7天未完成数</th>
+          <th class="matrix-count-column" aria-label="最近7天未完成数">最近7天<br>未完成数</th>
         </tr>
       `;
     }
@@ -794,13 +802,13 @@
           <tr>
             <td>${item.id}</td>
             <td><strong>${item.name}</strong></td>
-            <td style="text-align: center; background-color: #f8fafc;">
+            <td class="matrix-count-column" style="background-color: #f8fafc;">
               <span class="badge-count ${item.monthUncompleted > 0 ? 'has-uncompleted' : 'zero'}">
                 ${item.monthUncompleted}
               </span>
             </td>
             ${taskCols}
-            <td style="text-align: center;">
+            <td class="matrix-count-column">
               <span class="badge-count ${item.recentUncompleted > 0 ? 'has-uncompleted' : 'zero'}">
                 ${item.recentUncompleted}
               </span>
