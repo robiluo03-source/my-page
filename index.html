@@ -483,7 +483,7 @@
     <div class="card">
       <div class="card-header">
         <div class="card-title">📜 历史与全部待办事项明细</div>
-        <div class="card-counter" id="historyTodosCountDisplay">共 5 项待办</div>
+        <div class="card-counter" id="historyTodosCountDisplay">共 6 项待办</div>
       </div>
       <p class="card-subtitle" style="padding: 12px 20px;">按截止时间从晚到早排列 · 默认展示最近 3 条，上下滑动查看全部</p>
       <div id="todoDetailsList" class="todo-list" tabindex="0" role="region" aria-label="全部待办明细，按截止时间倒序，可上下滚动">
@@ -549,6 +549,16 @@
         ddlFull: '2026年12月1日晚（按当天24:00统计）',
         showCompletion: false,
         desc: '9–10月质检情况统计，有问题的总计36家，自己看情况进行申诉（如果就是忘记上传了就不需要申诉了），DDL：12.1日晚。',
+      },
+      {
+        id: 'task6',
+        title: '季度AI产出',
+        createdAt: '2026-12-01',
+        createdDate: new Date('2026-12-01T00:00:00+08:00'),
+        ddl: '12-31 23:59',
+        dueAt: '2026-12-31T23:59:00+08:00',
+        ddlFull: '2026年12月31日 23:59',
+        desc: '详细的提交路径、要求参考群内文档《Q3AI应用提报指引》；按照场景库要求上传Q线场景库，同时在文档链接进行留存。',
       }
     ];
 
@@ -560,19 +570,19 @@
 
     // 13位执行人员数据
     const membersData = [
-      { id: 1, name: '程餐浴', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed' } },
-      { id: 2, name: '王家骏', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed' } },
-      { id: 3, name: '朱庆伟', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed' } },
-      { id: 4, name: '何威', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed' } },
-      { id: 5, name: '周怀', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed' } },
-      { id: 6, name: '可逸凡', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed' } },
-      { id: 7, name: '张珂铭', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed' } },
-      { id: 8, name: '陈海', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed' } },
-      { id: 9, name: '余江涛', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed' } },
-      { id: 10, name: '朱东方', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed' } },
-      { id: 11, name: '罗志豪', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed' } },
-      { id: 12, name: '毛书浩', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed' } },
-      { id: 13, name: '王世豪', statusMap: { task1: 'completed', task2: 'completed', task3: 'uncompleted' } },
+      { id: 1, name: '程餐浴', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task6: 'uncompleted' } },
+      { id: 2, name: '王家骏', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task6: 'uncompleted' } },
+      { id: 3, name: '朱庆伟', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task6: 'uncompleted' } },
+      { id: 4, name: '何威', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task6: 'uncompleted' } },
+      { id: 5, name: '周怀', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task6: 'uncompleted' } },
+      { id: 6, name: '可逸凡', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task6: 'uncompleted' } },
+      { id: 7, name: '张珂铭', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task6: 'uncompleted' } },
+      { id: 8, name: '陈海', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task6: 'uncompleted' } },
+      { id: 9, name: '余江涛', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task6: 'uncompleted' } },
+      { id: 10, name: '朱东方', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task6: 'uncompleted' } },
+      { id: 11, name: '罗志豪', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task6: 'uncompleted' } },
+      { id: 12, name: '毛书浩', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task6: 'uncompleted' } },
+      { id: 13, name: '王世豪', statusMap: { task1: 'completed', task2: 'completed', task3: 'uncompleted', task6: 'uncompleted' } },
     ];
 
     const task4CompletedNames = new Set(['罗志豪', '余江涛', '朱庆伟', '可逸凡', '毛书浩', '周怀', '朱东方']);
