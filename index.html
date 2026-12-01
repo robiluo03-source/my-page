@@ -465,7 +465,7 @@
         </div>
         <div class="card-counter" id="matrixCountDisplay">显示 13 / 13 人</div>
       </div>
-      <p class="card-subtitle" style="padding: 12px 20px;">固定 13 人名单，按北京时间自然周展示。质检申诉个人状态暂留空，不参与人员完成率和状态筛选。</p>
+      <p class="card-subtitle" style="padding: 12px 20px;">固定 13 人名单，按北京时间自然周展示。</p>
       <div class="table-container">
         <table id="matrixTable">
           <thead id="matrixHead">
@@ -548,7 +548,6 @@
         ddl: '12-01 晚',
         dueAt: '2026-12-02T00:00:00+08:00',
         ddlFull: '2026年12月1日晚（按当天24:00统计）',
-        showCompletion: false,
         desc: '9–10月质检情况统计，有问题的总计36家，自己看情况进行申诉（如果就是忘记上传了就不需要申诉了），DDL：12.1日晚。',
       },
       {
@@ -582,19 +581,19 @@
 
     // 13位执行人员数据
     const membersData = [
-      { id: 1, name: '程餐浴', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task6: 'uncompleted' } },
-      { id: 2, name: '王家骏', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task6: 'uncompleted' } },
-      { id: 3, name: '朱庆伟', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task6: 'uncompleted' } },
-      { id: 4, name: '何威', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task6: 'uncompleted' } },
-      { id: 5, name: '周怀', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task6: 'uncompleted' } },
-      { id: 6, name: '可逸凡', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task6: 'uncompleted' } },
-      { id: 7, name: '张珂铭', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task6: 'uncompleted' } },
-      { id: 8, name: '陈海', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task6: 'uncompleted' } },
-      { id: 9, name: '余江涛', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task6: 'uncompleted' } },
-      { id: 10, name: '朱东方', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task6: 'uncompleted' } },
-      { id: 11, name: '罗志豪', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task6: 'uncompleted' } },
-      { id: 12, name: '毛书浩', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task6: 'uncompleted' } },
-      { id: 13, name: '王世豪', statusMap: { task1: 'completed', task2: 'completed', task3: 'uncompleted', task6: 'uncompleted' } },
+      { id: 1, name: '程餐浴', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task5: 'completed', task6: 'uncompleted' } },
+      { id: 2, name: '王家骏', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task5: 'completed', task6: 'uncompleted' } },
+      { id: 3, name: '朱庆伟', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task5: 'completed', task6: 'uncompleted' } },
+      { id: 4, name: '何威', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task5: 'completed', task6: 'uncompleted' } },
+      { id: 5, name: '周怀', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task5: 'completed', task6: 'uncompleted' } },
+      { id: 6, name: '可逸凡', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task5: 'completed', task6: 'uncompleted' } },
+      { id: 7, name: '张珂铭', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task5: 'completed', task6: 'uncompleted' } },
+      { id: 8, name: '陈海', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task5: 'completed', task6: 'uncompleted' } },
+      { id: 9, name: '余江涛', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task5: 'completed', task6: 'uncompleted' } },
+      { id: 10, name: '朱东方', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task5: 'completed', task6: 'uncompleted' } },
+      { id: 11, name: '罗志豪', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task5: 'completed', task6: 'uncompleted' } },
+      { id: 12, name: '毛书浩', statusMap: { task1: 'completed', task2: 'completed', task3: 'completed', task5: 'completed', task6: 'uncompleted' } },
+      { id: 13, name: '王世豪', statusMap: { task1: 'completed', task2: 'completed', task3: 'uncompleted', task5: 'completed', task6: 'uncompleted' } },
     ];
 
     const task4CompletedNames = new Set(['罗志豪', '余江涛', '朱庆伟', '可逸凡', '毛书浩', '周怀', '朱东方']);
@@ -679,7 +678,7 @@
       document.getElementById('completionRate').textContent = completionRate + '%';
       document.getElementById('weeklyNewTodoCount').textContent = weeklyNewCount;
       document.getElementById('historyTodosCountDisplay').textContent = `共 ${allTodos.length} 项待办`;
-      document.getElementById('statsNote').textContent = `待办数量按截止时间统计；本周新增按北京时间周一至周日的创建时间统计。人员完结率按固定 13 人统计${pendingPersonTasks ? `（${pendingPersonTasks} 人次待核对）` : ''}，质检申诉暂不计入。`;
+      document.getElementById('statsNote').textContent = `待办数量按截止时间统计；本周新增按北京时间周一至周日的创建时间统计。人员完结率按固定 13 人统计${pendingPersonTasks ? `（${pendingPersonTasks} 人次待核对）` : ''}。`;
     }
 
     function renderMatrixHeader() {
