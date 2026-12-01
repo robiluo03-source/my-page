@@ -456,20 +456,20 @@
       </div>
     </div>
 
-    <!-- 成员统计矩阵：仅展示最近7天创建的待办 -->
+    <!-- 成员统计矩阵：仅展示本自然周创建的待办 -->
     <div class="card">
       <div class="card-header">
         <div class="card-title">
           👥 执行人员未完成统计矩阵
-          <span class="card-subtitle">（仅展示最近 7 天内创建的待办）</span>
+          <span class="card-subtitle">（仅展示本自然周创建的待办，周一至周日）</span>
         </div>
         <div class="card-counter" id="matrixCountDisplay">显示 13 / 13 人</div>
       </div>
-      <p class="card-subtitle" style="padding: 12px 20px;">固定 13 人名单。质检申诉已列入最近 7 天待办，个人状态暂留空，不参与人员完成率和状态筛选。</p>
+      <p class="card-subtitle" style="padding: 12px 20px;">固定 13 人名单，按北京时间自然周展示。质检申诉个人状态暂留空，不参与人员完成率和状态筛选。</p>
       <div class="table-container">
         <table id="matrixTable">
           <thead id="matrixHead">
-            <!-- 由 JS 动态渲染最近7天待办的表头 -->
+            <!-- 由 JS 动态渲染本自然周待办的表头 -->
           </thead>
           <tbody id="matrixBody">
             <!-- 由 JS 动态渲染各成员在该周期内的状态 -->
@@ -494,7 +494,8 @@
 
   <script>
     let CURRENT_TIME = new Date();
-    const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+    const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+    const BEIJING_OFFSET_MS = 8 * 60 * 60 * 1000;
 
     // 所有收录的待办事项定义（包含当前及历史所有待办）
     const allTodos = [
@@ -563,9 +564,20 @@
     ];
 
     const completionTodos = allTodos.filter(todo => todo.showCompletion !== false);
-    const isRecentTodo = todo => todo.createdDate !== null &&
-      CURRENT_TIME - todo.createdDate >= 0 && CURRENT_TIME - todo.createdDate <= SEVEN_DAYS_MS;
-    let matrixTodos = allTodos.filter(isRecentTodo);
+    function getCurrentWeekBounds() {
+      const beijingNow = new Date(CURRENT_TIME.getTime() + BEIJING_OFFSET_MS);
+      const dayOfWeek = beijingNow.getUTCDay() || 7;
+      const start = Date.UTC(beijingNow.getUTCFullYear(), beijingNow.getUTCMonth(), beijingNow.getUTCDate() - dayOfWeek + 1) - BEIJING_OFFSET_MS;
+      return { start, end: start + WEEK_MS };
+    }
+
+    function isCurrentWeekTodo(todo) {
+      const { start, end } = getCurrentWeekBounds();
+      return todo.createdDate !== null && todo.createdDate >= start &&
+        todo.createdDate < end && todo.createdDate <= CURRENT_TIME;
+    }
+
+    let matrixTodos = allTodos.filter(isCurrentWeekTodo);
     let matrixCompletionTodos = matrixTodos.filter(todo => todo.showCompletion !== false);
 
     // 13位执行人员数据
@@ -592,9 +604,17 @@
 
     let currentStatusFilter = 'all';
 
-    function renderStatusBadge(status) {
+    function isBeforeDeadline(todo) {
+      return CURRENT_TIME < new Date(todo.dueAt);
+    }
+
+    function renderStatusBadge(status, todo) {
       if (status === 'completed') return '<span class="badge badge-completed">已完成</span>';
-      if (status === 'uncompleted') return '<span class="badge badge-uncompleted">未完成</span>';
+      if (status === 'uncompleted') {
+        return isBeforeDeadline(todo)
+          ? '<span class="badge badge-pending">待完成</span>'
+          : '<span class="badge badge-uncompleted">未完成</span>';
+      }
       return '<span class="badge badge-pending">待核对详情</span>';
     }
 
@@ -607,13 +627,32 @@
       };
     }
 
-    function renderUncompletedDetails(todo, progress) {
+    function getUncompletedDetails(todo, progress) {
+      const label = isBeforeDeadline(todo) ? '待完成人员' : '未完成人员';
       if (todo.showCompletion === false) {
-        return '<div class="todo-uncompleted">未完成人员：暂不展示</div>';
+        return { text: '未完成人员：暂不展示', hasUncompleted: false };
       }
       const names = progress.uncompleted.map(member => member.name);
       const pending = progress.pending.length ? `；待核对：${progress.pending.map(member => member.name).join('、')}` : '';
-      return `<div class="todo-uncompleted ${names.length ? 'has-uncompleted' : ''}">未完成人员（${names.length}）：${names.join('、') || '无'}${pending}</div>`;
+      return {
+        text: `${label}（${names.length}）：${names.join('、') || '无'}${pending}`,
+        hasUncompleted: names.length > 0 && !isBeforeDeadline(todo)
+      };
+    }
+
+    function renderUncompletedDetails(todo, progress) {
+      const details = getUncompletedDetails(todo, progress);
+      return `<div class="todo-uncompleted ${details.hasUncompleted ? 'has-uncompleted' : ''}">${details.text}</div>`;
+    }
+
+    function refreshUncompletedDetails() {
+      document.querySelectorAll('#todoDetailsList .todo-item').forEach(item => {
+        const todo = allTodos.find(todo => todo.id === item.dataset.taskId);
+        const element = item.querySelector('.todo-uncompleted');
+        const details = getUncompletedDetails(todo, getTaskProgress(todo));
+        if (element.textContent !== details.text) element.textContent = details.text;
+        element.classList.toggle('has-uncompleted', details.hasUncompleted);
+      });
     }
 
     // 更新概览统计卡片
@@ -633,15 +672,7 @@
 
       const completionRate = totalPersonTasks > 0 ? Math.round((completedPersonTasks / totalPersonTasks) * 1000) / 10 : 0;
 
-      // 计算本周新增待办数量 (以周一为起始点)
-      const beijingNow = new Date(CURRENT_TIME.getTime() + 8 * 60 * 60 * 1000);
-      const dayOfWeek = beijingNow.getUTCDay() || 7;
-      const monday = new Date(Date.UTC(beijingNow.getUTCFullYear(), beijingNow.getUTCMonth(), beijingNow.getUTCDate() - dayOfWeek + 1) - 8 * 60 * 60 * 1000);
-      const sunday = new Date(monday.getTime() + 7 * 24 * 60 * 60 * 1000 - 1);
-
-      const weeklyNewCount = allTodos.filter(todo => {
-        return todo.createdDate !== null && todo.createdDate >= monday && todo.createdDate <= sunday && todo.createdDate <= CURRENT_TIME;
-      }).length;
+      const weeklyNewCount = allTodos.filter(isCurrentWeekTodo).length;
 
       document.getElementById('unresolvedTodoCount').textContent = unresolvedTodoCount;
       document.getElementById('completedTodoCount').textContent = completedTodoCount;
@@ -670,7 +701,7 @@
           <th style="min-width: 90px;">执行人</th>
           <th class="matrix-count-column" style="background-color: #f1f5f9;" aria-label="本月创建的未完成数">本月创建的<br>未完成数</th>
           ${thCols}
-          <th class="matrix-count-column" aria-label="最近7天未完成数">最近7天<br>未完成数</th>
+          <th class="matrix-count-column" aria-label="本周未完成数">本周<br>未完成数</th>
         </tr>
       `;
     }
@@ -733,7 +764,7 @@
       const currentDateKey = CURRENT_TIME.toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
       const currentMonthKey = currentDateKey.slice(0, 7);
 
-      // 计算每个成员在【最近7天】和【本月】待办里的未完成数
+      // 计算每个成员在【本自然周】和【本月】待办里的未完成数
       const membersWithStats = membersData.map(m => {
         let recentUncompleted = 0;
         let recentPending = 0;
@@ -811,7 +842,7 @@
       emptyState.style.display = 'none';
       tbody.innerHTML = data.map(item => {
         const taskCols = matrixTodos.map(todo => `
-          <td>${todo.showCompletion === false ? '<span aria-label="暂不展示完成状态">—</span>' : renderStatusBadge(item.statusMap[todo.id])}</td>
+          <td>${todo.showCompletion === false ? '<span aria-label="暂不展示完成状态">—</span>' : renderStatusBadge(item.statusMap[todo.id], todo)}</td>
         `).join('');
 
         return `
@@ -836,11 +867,12 @@
 
     function refreshTimeViews() {
       CURRENT_TIME = new Date();
-      matrixTodos = allTodos.filter(isRecentTodo);
+      matrixTodos = allTodos.filter(isCurrentWeekTodo);
       matrixCompletionTodos = matrixTodos.filter(todo => todo.showCompletion !== false);
       renderMatrixHeader();
       updateOverviewStats();
       applyFilters();
+      refreshUncompletedDetails();
     }
 
     window.onload = function() {
