@@ -366,6 +366,53 @@
       color: var(--danger);
     }
 
+    #connectionAnomalySummary {
+      padding: 12px 16px;
+    }
+    #connectionAnomalySummary .todo-title {
+      font-size: 14px;
+      gap: 6px;
+    }
+    #connectionAnomalySummary .todo-meta {
+      font-size: 11px;
+      line-height: 1.5;
+    }
+    .anomaly-mobile-scroll-hint { display: none; }
+    .connection-anomaly-scroll {
+      margin-top: 8px;
+      max-height: 280px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      scrollbar-width: thin;
+    }
+    .connection-anomaly-scroll:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+    .connection-anomaly-table {
+      table-layout: fixed;
+      font-size: 12px;
+    }
+    .connection-anomaly-table th,
+    .connection-anomaly-table td {
+      padding: 8px 6px;
+      text-align: center;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+    .connection-anomaly-table th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      white-space: normal;
+    }
+    .connection-anomaly-table .anomaly-sequence { width: 8%; }
+    .connection-anomaly-table .anomaly-time { width: 20%; }
+    .connection-anomaly-table .anomaly-member { width: 14%; }
+    .connection-anomaly-table .anomaly-customer { width: 16%; }
+    .connection-anomaly-table .anomaly-empty { color: var(--text-muted); }
+
     .empty-state {
       text-align: center;
       padding: 40px 20px;
@@ -382,6 +429,8 @@
       .filter-input, .filter-select { max-width: 100%; }
       .todo-title { flex-wrap: wrap; }
       .btn-reset { margin-left: 0; }
+      .connection-anomaly-table { min-width: 520px; }
+      .anomaly-mobile-scroll-hint { display: inline; }
     }
   </style>
 </head>
@@ -394,7 +443,7 @@
         <p>固定执行人员共 13 人 · 按提供的记录手动更新</p>
       </div>
       <div>
-        <span class="badge badge-pending">更新时间: 2026-12-01</span>
+        <span class="badge badge-pending">更新时间: 2026-12-03</span>
       </div>
     </div>
 
@@ -465,7 +514,7 @@
         </div>
         <div class="card-counter" id="matrixCountDisplay">显示 13 / 13 人</div>
       </div>
-      <p class="card-subtitle" style="padding: 12px 20px;">固定 13 人名单，按北京时间自然周展示。</p>
+      <p class="card-subtitle" style="padding: 12px 20px;">固定 13 人名单，待办按北京时间自然周展示；建联异常单独计数。</p>
       <div class="table-container">
         <table id="matrixTable">
           <thead id="matrixHead">
@@ -484,6 +533,31 @@
       <div class="card-header">
         <div class="card-title">📜 历史与全部待办事项明细</div>
         <div class="card-counter" id="historyTodosCountDisplay">共 6 项待办</div>
+      </div>
+      <div id="connectionAnomalySummary" class="todo-item">
+        <div class="todo-title">建联异常 <span id="connectionAnomalyCount" class="badge-count zero">0</span></div>
+        <div class="todo-meta"><span>时间为截图发送日期 · <span class="anomaly-mobile-scroll-hint">可左右滑动 · </span>记录较多时可上下滑动</span></div>
+        <div class="connection-anomaly-scroll" tabindex="0" role="region" aria-label="建联异常明细，可上下滚动，手机支持左右滑动">
+          <table class="connection-anomaly-table" aria-label="建联异常明细">
+            <colgroup>
+              <col class="anomaly-sequence">
+              <col class="anomaly-time">
+              <col class="anomaly-member">
+              <col class="anomaly-customer">
+              <col>
+            </colgroup>
+            <thead>
+              <tr>
+                <th scope="col">序号</th>
+                <th scope="col" title="截图发送日期（北京时间）">时间</th>
+                <th scope="col">人员</th>
+                <th scope="col">客户 ID</th>
+                <th scope="col">异常项目明细</th>
+              </tr>
+            </thead>
+            <tbody id="connectionAnomalyDetails"></tbody>
+          </table>
+        </div>
       </div>
       <p class="card-subtitle" style="padding: 12px 20px;">按截止时间从晚到早排列 · 默认展示最近 3 条，上下滑动查看全部</p>
       <div id="todoDetailsList" class="todo-list" tabindex="0" role="region" aria-label="全部待办明细，按截止时间倒序，可上下滚动">
@@ -596,6 +670,11 @@
       { id: 13, name: '王世豪', statusMap: { task1: 'completed', task2: 'completed', task3: 'uncompleted', task5: 'completed', task6: 'uncompleted' } },
     ];
 
+    const connectionAnomalyRecords = [
+      { time: '2026-12-03', memberId: 1, customerId: '573977', content: '建联没补齐' },
+      { time: '2026-12-03', memberId: 6, customerId: '48503', content: 'AWB 无 3 天建联动态' }
+    ];
+
     const task4CompletedNames = new Set(['罗志豪', '余江涛', '朱庆伟', '可逸凡', '毛书浩', '周怀', '朱东方']);
     membersData.forEach(member => {
       member.statusMap.task4 = task4CompletedNames.has(member.name) ? 'completed' : 'uncompleted';
@@ -699,8 +778,8 @@
           <th style="width: 50px;">序号</th>
           <th style="min-width: 90px;">执行人</th>
           <th class="matrix-count-column" style="background-color: #f1f5f9;" aria-label="本月创建的未完成数">本月创建的<br>未完成数</th>
+          <th class="matrix-count-column" aria-label="建联异常">建联<br>异常</th>
           ${thCols}
-          <th class="matrix-count-column" aria-label="本周未完成数">本周<br>未完成数</th>
         </tr>
       `;
     }
@@ -790,6 +869,7 @@
 
         return {
           ...m,
+          connectionAnomalies: connectionAnomalyRecords.filter(record => record.memberId === m.id).length,
           monthUncompleted: monthUncompleted,
           recentUncompleted: recentUncompleted,
           recentPending: recentPending,
@@ -853,15 +933,49 @@
                 ${item.monthUncompleted}
               </span>
             </td>
-            ${taskCols}
             <td class="matrix-count-column">
-              <span class="badge-count ${item.recentUncompleted > 0 ? 'has-uncompleted' : 'zero'}">
-                ${item.recentUncompleted}
+              <span class="badge-count ${item.connectionAnomalies > 0 ? 'has-uncompleted' : 'zero'}">
+                ${item.connectionAnomalies}
               </span>
             </td>
+            ${taskCols}
           </tr>
         `;
       }).join('');
+    }
+
+    function updateConnectionAnomalyCount() {
+      const total = connectionAnomalyRecords.length;
+      const counter = document.getElementById('connectionAnomalyCount');
+      counter.textContent = total;
+      counter.classList.toggle('has-uncompleted', total > 0);
+      counter.classList.toggle('zero', total === 0);
+    }
+
+    function renderConnectionAnomalyDetails() {
+      const container = document.getElementById('connectionAnomalyDetails');
+      container.replaceChildren();
+      if (connectionAnomalyRecords.length === 0) {
+        const row = document.createElement('tr');
+        const empty = document.createElement('td');
+        empty.className = 'anomaly-empty';
+        empty.colSpan = 5;
+        empty.textContent = '暂无异常记录';
+        row.appendChild(empty);
+        container.appendChild(row);
+        return;
+      }
+      connectionAnomalyRecords.forEach((record, index) => {
+        const member = membersData.find(member => member.id === record.memberId);
+        const row = document.createElement('tr');
+        const values = [index + 1, record.time || '待补充', member.name, record.customerId, record.content];
+        values.forEach(value => {
+          const cell = document.createElement('td');
+          cell.textContent = value;
+          row.appendChild(cell);
+        });
+        container.appendChild(row);
+      });
     }
 
     function refreshTimeViews() {
@@ -870,11 +984,13 @@
       matrixCompletionTodos = matrixTodos.filter(todo => todo.showCompletion !== false);
       renderMatrixHeader();
       updateOverviewStats();
+      updateConnectionAnomalyCount();
       applyFilters();
       refreshUncompletedDetails();
     }
 
     window.onload = function() {
+      renderConnectionAnomalyDetails();
       renderTodoList();
       refreshTimeViews();
       const listObserver = new ResizeObserver(sizeTodoList);
